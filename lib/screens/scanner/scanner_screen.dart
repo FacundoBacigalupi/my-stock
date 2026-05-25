@@ -4,7 +4,6 @@ import 'package:my_stock/l10n/app_localizations.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../providers/product_provider.dart';
-import '../../models/product.dart';
 import '../products/product_form_screen.dart';
 import '../products/product_detail_screen.dart';
 

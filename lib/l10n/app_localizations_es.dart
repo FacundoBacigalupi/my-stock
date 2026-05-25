@@ -9,7 +9,7 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
-  String get appTitle => 'my_stock';
+  String get appTitle => 'Mi Stock';
 
   @override
   String get navHome => 'Inicio';
