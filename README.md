@@ -53,3 +53,7 @@ See [`app/README.md`](app/README.md).
 ## Previous version
 
 The root of the repository still holds the first version, written in Flutter. Its documentation: [Architecture](Docs/ARCHITECTURE.md) · [Database and backups](Docs/DATA.md) · [Photo search](Docs/PHOTO_SEARCH.md). To move your data to the new app, export a backup in the old one and import it in the new one (the old backup has no photos).
+
+## License
+
+[MIT](LICENSE) © 2026 Facundo Bacigalupi. Third-party assets, models and libraries keep their own licenses.
