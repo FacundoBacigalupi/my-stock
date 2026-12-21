@@ -2,6 +2,8 @@
 
 > 📚 Educational project, built with the help of AI.
 
+> **The app now lives in [`app/`](app/README.md)** (Expo / React Native, built with EAS). The Flutter code below is the previous version.
+
 <img src="Docs/images/icon.png" alt="Mi Stock icon" width="120">
 
 Android inventory and stock management app, built with Flutter. ("Mi Stock" means "My Stock" in Spanish.)

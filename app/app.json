@@ -1,0 +1,76 @@
+{
+  "expo": {
+    "name": "Mi Stock",
+    "slug": "my-stock",
+    "scheme": "mystock",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "com.breasky.mystock",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#1F5FD0"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-image",
+      "expo-sharing",
+      "expo-asset",
+      "expo-status-bar",
+      "expo-dev-client",
+      [
+        "expo-localization",
+        {
+          "supportsRTL": true
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Mi Stock usa la cámara para escanear códigos de barras y fotografiar productos.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Mi Stock usa la cámara para escanear códigos de barras y fotografiar productos.",
+          "photosPermission": "Mi Stock necesita tus fotos para asignarlas a productos.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      "react-native-fast-tflite",
+      "expo-font"
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "supportsRTL": true,
+      "eas": {
+        "projectId": "d5fc21a3-078a-4fec-ad5d-adf5c02197da"
+      }
+    },
+    "owner": "breasky"
+  }
+}

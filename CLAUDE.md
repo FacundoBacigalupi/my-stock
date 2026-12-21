@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+The current app is the Expo one in `app/` (see `app/README.md`). The rest describes the old Flutter app, kept for reference.
+
 Android stock app in Flutter (Dart `^3.12.0`), Riverpod 2, sqflite, TFLite.
 
 ## Commands
