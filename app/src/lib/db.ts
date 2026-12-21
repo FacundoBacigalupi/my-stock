@@ -34,7 +34,7 @@ export function getDb(): Promise<Db> {
   return opening;
 }
 
-// Cada escritura llama a `changed()` y las pantallas vuelven a leer.
+// Every write calls `changed()` and the screens read again.
 let version = 0;
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => {

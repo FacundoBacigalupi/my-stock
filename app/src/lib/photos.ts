@@ -5,7 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { randomUUID } from 'expo-crypto';
 import type { T } from './i18n';
 
-// En la base se guarda solo el nombre del archivo.
+// Only the file name is stored in the database.
 export function photoDir() {
   const dir = new Directory(Paths.document, 'photos');
   dir.create({ idempotent: true, intermediates: true });
@@ -14,7 +14,7 @@ export function photoDir() {
 export const photoFile = (name: string) => new File(photoDir(), name);
 export const photoUri = (name: string) => photoFile(name).uri;
 
-/** Reduce la foto (lado largo ≤ 900) y la guarda de forma permanente. Devuelve el nombre. */
+/** Shrinks the photo (long side ≤ 900) and saves it permanently. Returns the name. */
 export async function savePhoto(uri: string): Promise<string> {
   const ctx = ImageManipulator.manipulate(uri, { maxWidth: 900, maxHeight: 900 });
   const out = await (await ctx.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.82 });

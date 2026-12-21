@@ -7,7 +7,7 @@ import { useT } from '../lib/i18n';
 import { loadSettings } from '../lib/settings';
 import { useTheme } from '../lib/theme';
 
-// Cualquier fallo se muestra con su texto, nunca un ícono mudo.
+// Every failure shows its text, never a mute icon.
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const theme = useTheme();
   const t = useT();

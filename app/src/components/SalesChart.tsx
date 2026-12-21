@@ -10,14 +10,14 @@ type Period = 'day' | 'week' | 'month';
 const HEIGHT = 120;
 const two = (n: number) => String(n).padStart(2, '0');
 
-/** Los últimos N períodos, del más antiguo al actual. */
+/** The last N periods, from oldest to current. */
 function buckets(sales: Sale[], period: Period) {
   const count = period === 'month' ? 6 : 7;
   const now = new Date();
   const start = (back: number) => {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     if (period === 'day') d.setDate(d.getDate() - back);
-    // La semana empieza el lunes.
+    // Weeks start on Monday.
     if (period === 'week') d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * back);
     if (period === 'month') d.setMonth(d.getMonth() - back, 1);
     return d;
@@ -54,7 +54,7 @@ export function SalesChart({ sales }: { sales: Sale[] }) {
       </View>
       <View style={[s.plot, { borderColor: theme.border }]}>
         {data.map((d, i) => (
-          // Toda la columna es tocable, no solo la barra.
+          // The whole column is tappable, not just the bar.
           <Pressable key={i} accessibilityLabel={`${d.label}: ${money(d.total)}`} onPress={() => setSelected(i)} style={s.column}>
             <View style={[s.bar, {
               height: d.total ? Math.max((d.total / max) * HEIGHT, 3) : 0,

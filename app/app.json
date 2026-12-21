@@ -35,7 +35,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Mi Stock usa la cámara para escanear códigos de barras y fotografiar productos.",
+          "cameraPermission": "Mi Stock uses the camera to scan barcodes and take product photos.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -43,8 +43,8 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Mi Stock usa la cámara para escanear códigos de barras y fotografiar productos.",
-          "photosPermission": "Mi Stock necesita tus fotos para asignarlas a productos.",
+          "cameraPermission": "Mi Stock uses the camera to scan barcodes and take product photos.",
+          "photosPermission": "Mi Stock needs your photos to attach them to products.",
           "microphonePermission": false
         }
       ],

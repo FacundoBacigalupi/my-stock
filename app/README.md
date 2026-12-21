@@ -1,33 +1,33 @@
-# Mi Stock (Expo)
+# My Stock (Expo)
 
-Versión React Native de Mi Stock. La app Flutter de la raíz queda como referencia.
+React Native version of My Stock. The Flutter app at the root is kept as reference.
 
-## Comandos
+## Commands
 
 ```bash
 npm install
-npm test            # capa de datos (node:test + node:sqlite)
+npm test            # data layer (node:test + node:sqlite)
 npm run typecheck
-npx eas-cli build -p android --profile preview       # APK instalable
-npx eas-cli build -p android --profile development   # cliente de desarrollo, luego `npm start`
+npx eas-cli build -p android --profile preview       # installable APK
+npx eas-cli build -p android --profile development   # development client, then `npm start`
 ```
 
-No funciona en Expo Go (usa TFLite nativo).
+It does not work in Expo Go (it uses native TFLite).
 
-## Estructura
+## Structure
 
-- `src/app/` pantallas (Expo Router)
-- `src/components/` UI compartida y gráfico de ventas
-- `src/lib/repo.ts` todo el SQL; sin dependencias de Expo para poder probarlo
-- `src/i18n/` 10 idiomas
+- `src/app/` screens (Expo Router)
+- `src/components/` shared UI and sales chart
+- `src/lib/repo.ts` all the SQL; no Expo dependencies so it can be tested
+- `src/i18n/` 10 languages
 
-## Reglas
+## Rules
 
-- Cada cambio de stock deja un movimiento.
-- Texto nuevo: añadirlo a los 10 archivos de `src/i18n/`.
-- Cambios de esquema: actualizar `migrate` (con `ALTER TABLE` para bases existentes) y `COLUMNS` en `repo.ts`.
+- Every stock change leaves a movement.
+- New text goes into all 10 files in `src/i18n/`.
+- Schema changes: update `migrate` (with `ALTER TABLE` for existing databases) and `COLUMNS` in `repo.ts`.
 
-## Traer datos de la app Flutter
+## Bringing data from the Flutter app
 
-En la app antigua: Configuración → Exportar respaldo. En la nueva: Configuración → Importar respaldo.
-El respaldo antiguo no incluye las fotos.
+In the old app: Settings → Export backup. In the new one: Settings → Import backup.
+The old backup does not include photos.

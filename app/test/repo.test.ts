@@ -47,7 +47,7 @@ const add = async (db: repo.Db, over: Partial<repo.ProductInput> = {}) =>
   (await repo.saveProduct(db, randomUUID, input(over), [])).id;
 const stock = async (db: repo.Db, id: string) => (await repo.getProduct(db, id))!.stock;
 
-test('crear y editar stock deja movimientos', async () => {
+test('creating and editing stock leaves movements', async () => {
   const db = await openDb();
   const id = await add(db);
   await repo.saveProduct(db, randomUUID, input({ stock: 3 }), [], id);
@@ -58,13 +58,13 @@ test('crear y editar stock deja movimientos', async () => {
   );
 });
 
-test('no permite códigos de barras repetidos', async () => {
+test('rejects duplicate barcodes', async () => {
   const db = await openDb();
   await add(db);
   await assert.rejects(add(db, { name: 'Otro' }), repo.DuplicateBarcodeError);
 });
 
-test('no se vende más de lo que hay y no queda nada a medias', async () => {
+test('cannot sell more than in stock and leaves nothing half done', async () => {
   const db = await openDb();
   const a = await add(db);
   const b = await add(db, { name: 'Café', barcode: null, stock: 1 });
@@ -77,7 +77,7 @@ test('no se vende más de lo que hay y no queda nada a medias', async () => {
   assert.equal((await repo.listMovements(db)).length, 2);
 });
 
-test('anular una venta devuelve el stock una sola vez', async () => {
+test('voiding a sale returns the stock only once', async () => {
   const db = await openDb();
   const id = await add(db);
   const sale = await repo.completeSale(db, randomUUID, [{ productId: id, quantity: 4 }]);
@@ -90,7 +90,7 @@ test('anular una venta devuelve el stock una sola vez', async () => {
   assert.ok(s.voided_at);
 });
 
-test('una salida no deja stock negativo', async () => {
+test('a stock out cannot go negative', async () => {
   const db = await openDb();
   const id = await add(db);
   await assert.rejects(repo.moveStock(db, randomUUID, id, 'OUT', -6), repo.StockError);
@@ -98,14 +98,14 @@ test('una salida no deja stock negativo', async () => {
   assert.equal(await stock(db, id), 0);
 });
 
-test('borrar un producto conserva su nombre en el historial', async () => {
+test('deleting a product keeps its name in the history', async () => {
   const db = await openDb();
   const id = await add(db);
   await repo.deleteProduct(db, id);
   assert.equal((await repo.listMovements(db))[0].product_name, 'Yerba');
 });
 
-test('respaldo: ida y vuelta, y combinar no duplica', async () => {
+test('backup round trip, and merging does not duplicate', async () => {
   const db = await openDb();
   const id = (await repo.saveProduct(db, randomUUID, input(), [{ path: 'a.jpg', embedding_json: null }])).id;
   await repo.completeSale(db, randomUUID, [{ productId: id, quantity: 1 }]);
@@ -117,7 +117,7 @@ test('respaldo: ida y vuelta, y combinar no duplica', async () => {
   assert.deepEqual(await repo.exportData(copy), await repo.exportData(db));
 });
 
-test('importa un respaldo de la app anterior (Flutter)', async () => {
+test('imports a backup from the previous (Flutter) app', async () => {
   const db = await openDb();
   const old = {
     products: [{ id: 'p', ...input(), image_path: '/data/user/0/x/cache/f.jpg', created_at: 1, updated_at: 1 }],

@@ -22,7 +22,7 @@ export default function NewSale() {
   });
   const total = cart.reduce((a, l) => a + l.product.price * l.quantity, 0);
 
-  // Nunca se puede poner en el carrito más de lo que hay.
+  // The cart can never hold more than there is in stock.
   function add(product: repo.Product) {
     setLines((current) => {
       const line = current.find((l) => l.productId === product.id);

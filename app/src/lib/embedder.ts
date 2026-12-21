@@ -1,4 +1,4 @@
-// Búsqueda por foto: MobileNet V3 Small en el dispositivo y similitud coseno.
+// Photo search: MobileNet V3 Small on the device and cosine similarity.
 import { Asset } from 'expo-asset';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
@@ -11,7 +11,7 @@ import * as repo from './repo';
 const MIN_SCORE = 0.65;
 let modelPromise: Promise<TensorflowModel> | null = null;
 
-// En el APK el require() es un nombre de recurso, no una URL: hay que copiarlo a un archivo.
+// In the APK require() is a resource name, not a URL: it has to be copied to a file.
 async function loadModel() {
   const asset = await Asset.fromModule(require('../../assets/models/mobilenet_v3_small.tflite')).downloadAsync();
   return loadTensorflowModel({ url: asset.localUri! }, []);
@@ -30,7 +30,7 @@ export async function embed(uri: string): Promise<number[]> {
   const input = model.inputs[0];
   const [, h, w] = input.shape;
 
-  // Recorte cuadrado central y reducción al tamaño del modelo.
+  // Center square crop and resize to the model size.
   const full = await ImageManipulator.manipulate(uri, { maxWidth: 900, maxHeight: 900 }).renderAsync();
   const size = Math.min(full.width, full.height);
   const ctx = ImageManipulator.manipulate(full);
@@ -50,7 +50,7 @@ export async function embed(uri: string): Promise<number[]> {
   return vector.map((v) => v / norm);
 }
 
-/** Intenta calcular el vector de una foto guardada; si falla se calculará al buscar. */
+/** Tries to compute the vector of a saved photo; if it fails it is computed when searching. */
 export async function embeddingJson(name: string): Promise<string | null> {
   try {
     return JSON.stringify(await embed(photoUri(name)));
@@ -60,7 +60,7 @@ export async function embeddingJson(name: string): Promise<string | null> {
   }
 }
 
-/** Producto más parecido a la foto, o null. */
+/** Product most similar to the photo, or null. */
 export async function findByPhoto(uri: string): Promise<string | null> {
   const target = await embed(uri);
   const db = await getDb();

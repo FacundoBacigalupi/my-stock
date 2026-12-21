@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-// Sin `handler`, el escáner abre o crea el producto. Con él, solo devuelve el código.
+// Without `handler`, the scanner opens or creates the product. With it, it only returns the code.
 let handler: ((code: string) => void) | null = null;
 
 export function openScanner(onCode?: (code: string) => void) {

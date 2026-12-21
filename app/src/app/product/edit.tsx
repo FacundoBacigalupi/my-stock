@@ -20,9 +20,9 @@ export default function ProductEdit() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [ready, setReady] = useState(!id);
   const [busy, setBusy] = useState(false);
-  // Fotos nuevas que todavía no están guardadas en la base: se borran al salir.
+  // New photos not yet saved in the database: deleted on leaving.
   const unsaved = useRef(new Set<string>());
-  // El stock con el que se abrió el formulario, para no pisar ventas hechas mientras tanto.
+  // Stock when the form was opened, so sales made meanwhile are not overwritten.
   const openedStock = useRef(0);
   useEffect(() => () => removePhotos([...unsaved.current]), []);
 
@@ -68,7 +68,7 @@ export default function ProductEdit() {
       for (const path of photos)
         withVectors.push({ path, embedding_json: unsaved.current.has(path) ? await embeddingJson(path) : null });
       const db = await getDb();
-      // Si el stock no se tocó en el formulario, se conserva el actual.
+      // If the stock was not edited in the form, keep the current one.
       if (id && stock === openedStock.current) stock = (await repo.getProduct(db, id))?.stock ?? stock;
       const { removed } = await repo.saveProduct(
         db, randomUUID,

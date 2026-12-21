@@ -1,4 +1,4 @@
-// Todo el SQL de la app. No importa nada de Expo para poder probarlo en Node (test/repo.test.ts).
+// All the app's SQL. Imports nothing from Expo so it can be tested in Node (test/repo.test.ts).
 
 export type Sql = {
   all<T>(sql: string, ...params: Value[]): Promise<T[]>;
@@ -56,7 +56,7 @@ export type Range = { start: number; end: number };
 export class StockError extends Error {
   productName: string;
   constructor(productName: string) {
-    super(`Stock insuficiente: ${productName}`);
+    super(`Insufficient stock: ${productName}`);
     this.productName = productName;
   }
 }
@@ -64,7 +64,7 @@ export class DuplicateBarcodeError extends Error {}
 
 export const isOut = (p: Product) => p.stock <= 0;
 export const isLow = (p: Product) => p.stock > 0 && p.stock <= p.min_stock;
-/** Los ajustes guardan la cantidad con signo; el resto siempre positiva. */
+/** Adjustments store a signed quantity; the rest are always positive. */
 export const signedQuantity = (m: Movement) =>
   m.type === 'ADJUSTMENT' ? m.quantity : m.type === 'IN' || m.type === 'VOID' ? m.quantity : -m.quantity;
 
@@ -111,7 +111,7 @@ export async function migrate(db: Sql) {
 }
 
 const insert = (t: Sql, table: Table, row: Record<string, unknown>) => {
-  // Solo columnas conocidas: un respaldo importado no puede inyectar SQL.
+  // Known columns only: an imported backup cannot inject SQL.
   const cols = COLUMNS[table];
   return t.run(
     `INSERT INTO ${table} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`,
@@ -152,8 +152,8 @@ const movement = (
   });
 
 /**
- * Crea (sin `id`) o edita un producto. Cualquier cambio de stock deja un movimiento.
- * `photos` son las fotos finales, la primera es la principal. Devuelve las que sobran.
+ * Creates (without `id`) or edits a product. Any stock change leaves a movement.
+ * `photos` are the final photos, the first is the main one. Returns the leftover ones.
  */
 export async function saveProduct(
   db: Db,
@@ -169,7 +169,7 @@ export async function saveProduct(
       if (other) throw new DuplicateBarcodeError();
     }
     const old = id ? await getProduct(t, id) : null;
-    if (id && !old) throw new Error('El producto ya no existe');
+    if (id && !old) throw new Error('The product no longer exists');
     const now = Date.now();
     const row = {
       ...input,
@@ -209,7 +209,7 @@ export async function saveProduct(
   });
 }
 
-/** Borra el producto; el historial conserva su nombre. Devuelve las fotos a borrar. */
+/** Deletes the product; the history keeps its name. Returns the photos to delete. */
 export async function deleteProduct(db: Db, id: string): Promise<string[]> {
   return db.tx(async (t) => {
     const p = await getProduct(t, id);
@@ -235,16 +235,16 @@ export async function moveStock(
 ) {
   await db.tx(async (t) => {
     const p = await getProduct(t, productId);
-    if (!p) throw new Error('El producto ya no existe');
+    if (!p) throw new Error('The product no longer exists');
     if (p.stock + delta < 0) throw new StockError(p.name);
     await t.run('UPDATE products SET stock = ?, updated_at = ? WHERE id = ?', p.stock + delta, Date.now(), p.id);
     await movement(t, newId, p, type, type === 'ADJUSTMENT' ? delta : Math.abs(delta), note);
   });
 }
 
-/** Venta, stock y movimientos en una sola transacción, con el stock actual. */
+/** Sale, stock and movements in a single transaction, with the current stock. */
 export async function completeSale(db: Db, newId: NewId, lines: { productId: string; quantity: number }[]) {
-  if (!lines.length) throw new Error('Venta vacía');
+  if (!lines.length) throw new Error('Empty sale');
   return db.tx(async (t) => {
     const saleId = newId();
     const now = Date.now();
@@ -252,7 +252,7 @@ export async function completeSale(db: Db, newId: NewId, lines: { productId: str
     const items: SaleItem[] = [];
     for (const line of lines) {
       const p = await getProduct(t, line.productId);
-      if (!p) throw new Error('El producto ya no existe');
+      if (!p) throw new Error('The product no longer exists');
       if (line.quantity <= 0 || line.quantity > p.stock) throw new StockError(p.name);
       total += p.price * line.quantity;
       items.push({
@@ -272,7 +272,7 @@ export async function completeSale(db: Db, newId: NewId, lines: { productId: str
   });
 }
 
-/** Anula una venta y devuelve el stock de los productos que sigan existiendo. */
+/** Voids a sale and returns the stock of the products that still exist. */
 export async function voidSale(db: Db, newId: NewId, saleId: string) {
   await db.tx(async (t) => {
     const sale = await t.get<{ voided_at: number | null }>('SELECT voided_at FROM sales WHERE id = ?', saleId);
@@ -336,7 +336,7 @@ export async function exportData(db: Sql): Promise<Record<Table, Row[]>> {
 
 export function parseBackup(json: string): Backup {
   const data = JSON.parse(json);
-  if (!data || !Array.isArray(data.products)) throw new Error('No es un respaldo de Mi Stock');
+  if (!data || !Array.isArray(data.products)) throw new Error('Not a My Stock backup');
   return data;
 }
 
@@ -344,8 +344,8 @@ const fileName = (path: unknown) => (typeof path === 'string' ? (path.split(/[\\
 const norm = (v: unknown) => String(v ?? '').trim().toLowerCase();
 
 /**
- * Importa respaldos de esta app y de la versión anterior (Flutter).
- * `hasPhoto` indica si el archivo de una foto está disponible; si no, se descarta la referencia.
+ * Imports backups from this app and from the previous (Flutter) version.
+ * `hasPhoto` says whether a photo file is available; if not, the reference is dropped.
  */
 export async function importData(
   db: Db,
@@ -398,7 +398,7 @@ export async function importData(
       const path = photo(r.path);
       return path ? { ...r, path, product_id: mapped(r.product_id) } : null;
     });
-    // El respaldo antiguo podía tener la foto principal solo en products.image_path.
+    // The old backup could have the main photo only in products.image_path.
     for (const p of await listProducts(t)) {
       if (!p.image_path) continue;
       const has = await t.get('SELECT 1 FROM product_images WHERE product_id = ? AND path = ?', p.id, p.image_path);

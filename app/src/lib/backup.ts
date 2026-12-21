@@ -18,7 +18,7 @@ export async function exportBackup() {
   await Sharing.shareAsync(out.uri, { mimeType: 'application/json' });
 }
 
-/** Devuelve el contenido del respaldo elegido, o null si se canceló. */
+/** Returns the contents of the chosen backup, or null if cancelled. */
 export async function pickBackup(): Promise<repo.Backup | null> {
   const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
   if (res.canceled) return null;
@@ -31,7 +31,7 @@ export async function restoreBackup(data: repo.Backup, mode: repo.ImportMode) {
   const written: string[] = [];
   try {
     for (const [name, base64] of Object.entries(data.photos ?? {})) {
-      // Solo nombres simples: nada de rutas que salgan de la carpeta de fotos.
+      // Plain names only: no paths that escape the photos folder.
       if (!/^[\w-]+\.\w+$/.test(name)) continue;
       const file = photoFile(name);
       if (file.exists) continue;
