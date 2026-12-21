@@ -1,4 +1,5 @@
 // Búsqueda por foto: MobileNet V3 Small en el dispositivo y similitud coseno.
+import { Asset } from 'expo-asset';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { loadTensorflowModel, type TensorflowModel } from 'react-native-fast-tflite';
@@ -10,8 +11,14 @@ import * as repo from './repo';
 const MIN_SCORE = 0.65;
 let modelPromise: Promise<TensorflowModel> | null = null;
 
+// En el APK el require() es un nombre de recurso, no una URL: hay que copiarlo a un archivo.
+async function loadModel() {
+  const asset = await Asset.fromModule(require('../../assets/models/mobilenet_v3_small.tflite')).downloadAsync();
+  return loadTensorflowModel({ url: asset.localUri! }, []);
+}
+
 function getModel() {
-  modelPromise ??= loadTensorflowModel(require('../../assets/models/mobilenet_v3_small.tflite'), []).catch((e) => {
+  modelPromise ??= loadModel().catch((e) => {
     modelPromise = null;
     throw e;
   });
