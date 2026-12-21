@@ -1,0 +1,33 @@
+# Publica una release con el APK compilado en EAS.
+# Uso: git tag -a v2.0.0 -m "<enlace al .apk de expo.dev>" && git push origin v2.0.0
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download the APK and publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # checkout deja la etiqueta sin su mensaje; se vuelve a traer anotada.
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          url=$(git tag -l --format='%(contents:subject)' "$TAG")
+          case "$url" in
+            https://expo.dev/artifacts/eas/*.apk) ;;
+            *) echo "El mensaje de la etiqueta debe ser el enlace al APK: $url"; exit 1 ;;
+          esac
+          curl --fail --location --output "mi-stock-$TAG.apk" "$url"
+          gh release create "$TAG" "mi-stock-$TAG.apk" --title "Mi Stock $TAG" \
+            --notes "APK para Android. Descargalo en el teléfono y permití instalar apps de origen desconocido."
