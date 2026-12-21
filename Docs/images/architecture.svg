@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1066" height="294" viewBox="0 0 1066 294" font-family="Segoe UI,Helvetica,Arial,sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#94a3b8"/></marker></defs>
+<rect width="1066" height="294" rx="12" fill="#0f172a"/>
+<text x="533.0" y="34" text-anchor="middle" font-size="17" font-weight="600" fill="#f1f5f9">Mi Stock - layers</text>
+<line x1="228.0" y1="99.0" x2="298.0" y2="99.0" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="498.0" y1="99.0" x2="568.0" y2="99.0" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="768.0" y1="99.0" x2="838.0" y2="99.0" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="128.0" y1="136" x2="398.0" y2="192" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="28.0" y="62" width="200" height="74" rx="10" fill="#1e293b" stroke="#2563eb" stroke-width="2"/>
+<text x="128.0" y="96.0" text-anchor="middle" font-size="14" font-weight="600" fill="#f8fafc">screens/</text>
+<text x="128.0" y="113.0" text-anchor="middle" font-size="11" fill="#94a3b8">Material 3</text>
+<rect x="298.0" y="62" width="200" height="74" rx="10" fill="#1e293b" stroke="#7c3aed" stroke-width="2"/>
+<text x="398.0" y="96.0" text-anchor="middle" font-size="14" font-weight="600" fill="#f8fafc">providers/</text>
+<text x="398.0" y="113.0" text-anchor="middle" font-size="11" fill="#94a3b8">Riverpod</text>
+<rect x="568.0" y="62" width="200" height="74" rx="10" fill="#1e293b" stroke="#059669" stroke-width="2"/>
+<text x="668.0" y="96.0" text-anchor="middle" font-size="14" font-weight="600" fill="#f8fafc">repositories/</text>
+<text x="668.0" y="113.0" text-anchor="middle" font-size="11" fill="#94a3b8">SQL queries</text>
+<rect x="838.0" y="62" width="200" height="74" rx="10" fill="#1e293b" stroke="#d97706" stroke-width="2"/>
+<text x="938.0" y="96.0" text-anchor="middle" font-size="14" font-weight="600" fill="#f8fafc">DatabaseHelper</text>
+<text x="938.0" y="113.0" text-anchor="middle" font-size="11" fill="#94a3b8">sqflite, version 3</text>
+<rect x="298.0" y="192" width="200" height="74" rx="10" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+<text x="398.0" y="226.0" text-anchor="middle" font-size="14" font-weight="600" fill="#f8fafc">core/</text>
+<text x="398.0" y="243.0" text-anchor="middle" font-size="11" fill="#94a3b8">reports, image, theme</text>
+</svg>

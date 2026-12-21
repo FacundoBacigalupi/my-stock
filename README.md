@@ -1,67 +1,70 @@
 # Mi Stock
 
-Aplicación móvil de gestión de inventario y stock para Android, construida con Flutter.
+> 📚 Educational project, built with the help of AI.
 
-## Funcionalidades
+<img src="Docs/images/icon.png" alt="Mi Stock icon" width="120">
 
-- **Productos** — alta, edición y eliminación con soporte de múltiples fotos por producto
-- **Código de barras** — escaneo con la cámara para crear o buscar productos al instante
-- **Reconocimiento visual** — búsqueda de productos por foto usando MobileNet V3 Small (TFLite)
-- **Movimientos de stock** — entradas, salidas y ajustes (positivos o negativos) con historial por producto
-- **Ventas** — carrito de compras, registro de ventas y seguimiento de totales
-- **Reportes** — exportación a PDF y XLS con rango de fechas configurable (ventas y movimientos)
-- **Dashboard** — resumen de stock bajo, valor total, ventas recientes y accesos rápidos
-- **Internacionalización** — 10 idiomas: español, inglés, chino, hindi, árabe, francés, bengalí, portugués, indonesio, ruso
+Android inventory and stock management app, built with Flutter. ("Mi Stock" means "My Stock" in Spanish.)
 
-## Tecnologías
+![Layers](Docs/images/architecture.svg)
 
-| Capa | Tecnología |
+**Documentation:** [Architecture](Docs/ARCHITECTURE.md) · [Database and backups](Docs/DATA.md) · [Photo search](Docs/PHOTO_SEARCH.md) · [TODO](TODO.md)
+
+## Features
+
+- **Products**: create, edit and delete, with multiple photos per product
+- **Barcodes**: scan with the camera to create or find products instantly
+- **Visual recognition**: find products from a photo using MobileNet V3 Small (TFLite)
+- **Stock movements**: inbound, outbound and adjustments (positive or negative), with history per product
+- **Sales**: shopping cart, sales records and totals
+- **Reports**: PDF and XLS export with a configurable date range (sales and movements)
+- **Dashboard**: low stock, total value, recent sales and shortcuts
+- **Internationalization**: 10 languages: Spanish, English, Chinese, Hindi, Arabic, French, Bengali, Portuguese, Indonesian, Russian
+
+## Technology
+
+| Layer | Technology |
 |---|---|
 | UI | Flutter 3 + Material 3 |
-| Estado | Riverpod 2 |
-| Base de datos | SQLite via sqflite |
+| State | Riverpod 2 |
+| Database | SQLite via sqflite |
 | ML | TFLite (MobileNet V3 Small) |
-| Escaneo | mobile_scanner |
+| Scanning | mobile_scanner |
 | i18n | Flutter Localizations + ARB |
 
-## Requisitos previos
+## Requirements
 
 - Flutter SDK `^3.12.0`
-- Android SDK con target API 21+
-- Modelo TFLite en `assets/models/mobilenet_v3_small.tflite`
+- Android SDK with target API 21+
 
-## Configuración inicial
+## Setup
 
 ```bash
 flutter pub get
 ```
 
-El modelo `mobilenet_v3_small.tflite` (~3.9 MB) debe descargarse manualmente y colocarse en `assets/models/`. No se incluye en el repositorio por tamaño.
+The model `assets/models/mobilenet_v3_small.tflite` is already included in the repository.
 
-## Build para distribución
-
-Ver sección **Build APK** más abajo.
-
-## Build APK
+## Building the APK
 
 ```bash
 flutter build apk --release --split-per-abi
 ```
 
-Esto genera tres APKs optimizados en `build/app/outputs/flutter-apk/`:
+This produces three APKs in `build/app/outputs/flutter-apk/`:
 
-| Archivo | Arquitectura | Dispositivo |
+| File | Architecture | Device |
 |---|---|---|
-| `app-armeabi-v7a-release.apk` | ARM 32-bit | Dispositivos Android más viejos |
-| `app-arm64-v8a-release.apk` | ARM 64-bit | La mayoría de Android modernos (Samsung, Xiaomi, etc.) |
-| `app-x86_64-release.apk` | x86 64-bit | Emuladores |
+| `app-armeabi-v7a-release.apk` | ARM 32-bit | Older Android devices |
+| `app-arm64-v8a-release.apk` | ARM 64-bit | Most modern Android phones (Samsung, Xiaomi, etc.) |
+| `app-x86_64-release.apk` | x86 64-bit | Emulators |
 
-Para instalar en un Samsung u otro Android moderno, usá `app-arm64-v8a-release.apk`.
+For a Samsung or another modern Android phone, use `app-arm64-v8a-release.apk`.
 
-### Instalación en el dispositivo
+### Installing on the device
 
 ```bash
 adb install build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 ```
 
-O simplemente copiá el APK al teléfono y abrilo desde el administrador de archivos (requiere activar "Instalar apps de fuentes desconocidas" en Ajustes → Seguridad).
+Or copy the APK to the phone and open it from the file manager (requires enabling "Install apps from unknown sources" under Settings → Security).
