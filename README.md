@@ -8,6 +8,21 @@ Android inventory and stock management app, built with Expo (React Native). ("Mi
 
 **[⬇ Download the APK](https://github.com/FacundoBacigalupi/my-stock/releases/latest)**
 
+## Screenshots
+
+<table>
+<tr>
+<td align="center"><img src="Docs/images/screenshots/home.jpg" alt="Home" width="240"><br>Home</td>
+<td align="center"><img src="Docs/images/screenshots/products.jpg" alt="Products" width="240"><br>Products</td>
+<td align="center"><img src="Docs/images/screenshots/detail.jpg" alt="Product detail" width="240"><br>Product detail</td>
+</tr>
+<tr>
+<td align="center"><img src="Docs/images/screenshots/movements.jpg" alt="Stock movements" width="240"><br>Stock movements</td>
+<td align="center"><img src="Docs/images/screenshots/sales.jpg" alt="Sales" width="240"><br>Sales</td>
+<td align="center"><img src="Docs/images/screenshots/settings.jpg" alt="Settings" width="240"><br>Settings</td>
+</tr>
+</table>
+
 ## Features
 
 - **Products**: create, edit and delete, with up to 5 photos per product
