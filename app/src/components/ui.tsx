@@ -1,6 +1,6 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode, type ComponentRef, type RefObject } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,16 +27,36 @@ export function Txt({ children, muted, bold, size = 15, color, lines, style }: {
   );
 }
 
+/** How much of the bottom of `ref` the keyboard covers (0 when it is closed or the window already resized). */
+function useKeyboardOverlap(ref: RefObject<ComponentRef<typeof View> | null>) {
+  const [overlap, setOverlap] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', (e) =>
+      ref.current?.measureInWindow((_x, y, _w, h) => setOverlap(Math.max(0, Math.round(y + h - e.endCoordinates.screenY)))),
+    );
+    const hide = Keyboard.addListener('keyboardDidHide', () => setOverlap(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [ref]);
+  return overlap;
+}
+
 export function Page({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const t = useTheme();
   const { bottom } = useSafeAreaInsets();
+  const ref = useRef<ComponentRef<typeof View>>(null);
+  const keyboard = useKeyboardOverlap(ref);
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: t.bg }}>
+    <View ref={ref} collapsable={false} style={{ flex: 1, backgroundColor: t.bg, paddingBottom: keyboard }}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.page, { paddingBottom: footer ? 16 : bottom + 24 }]}>
         {children}
       </ScrollView>
-      {footer ? <View style={[s.footer, { borderColor: t.border, backgroundColor: t.card, paddingBottom: bottom + 12 }]}>{footer}</View> : null}
-    </KeyboardAvoidingView>
+      {footer ? (
+        <View style={[s.footer, { borderColor: t.border, backgroundColor: t.card, paddingBottom: (keyboard ? 0 : bottom) + 12 }]}>{footer}</View>
+      ) : null}
+    </View>
   );
 }
 

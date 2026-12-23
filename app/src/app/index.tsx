@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { router, Stack } from 'expo-router';
 import { FlatList, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Chips, Empty, Field, IconButton, ProductRow } from '../components/ui';
 import { useQuery } from '../lib/db';
 import { useT } from '../lib/i18n';
@@ -9,6 +10,7 @@ import { openScanner } from '../lib/scan';
 
 export default function Catalog() {
   const t = useT();
+  const { bottom } = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const [stock, setStock] = useState<StockFilter>('all');
@@ -70,7 +72,7 @@ export default function Catalog() {
         ListEmptyComponent={products ? <Empty icon="cube-outline" text={t('noProducts')} /> : undefined}
         renderItem={({ item }) => <ProductRow product={item} onPress={() => router.push(`/product/${item.id}`)} />}
       />
-      <Button icon="add" title={t('addProduct')} onPress={() => router.push('/product/edit')} style={{ margin: 12 }} />
+      <Button icon="add" title={t('addProduct')} onPress={() => router.push('/product/edit')} style={{ margin: 12, marginBottom: 12 + bottom }} />
     </View>
   );
 }
