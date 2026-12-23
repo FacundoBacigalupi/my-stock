@@ -56,8 +56,6 @@
           }
         }
       ],
-      "@react-native-community/datetimepicker",
-      "react-native-fast-tflite",
       "expo-font"
     ],
     "extra": {

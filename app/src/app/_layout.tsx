@@ -35,12 +35,11 @@ export default function RootLayout() {
         headerShadowVisible: false,
         contentStyle: { backgroundColor: theme.bg },
       }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="index" options={{ title: t('appTitle') }} />
+        <Stack.Screen name="settings" options={{ title: t('navSettings') }} />
         <Stack.Screen name="scan" options={{ title: t('barcodeScanner') }} />
         <Stack.Screen name="product/[id]" options={{ title: t('productDetail') }} />
         <Stack.Screen name="product/edit" options={{ title: t('addProduct') }} />
-        <Stack.Screen name="sale/new" options={{ title: t('newSale') }} />
-        <Stack.Screen name="movement/new" options={{ title: t('addMovement') }} />
       </Stack>
     </>
   );

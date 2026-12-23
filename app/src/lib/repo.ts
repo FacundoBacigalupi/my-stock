@@ -15,6 +15,7 @@ export type Product = {
   name: string;
   barcode: string | null;
   sku: string | null;
+  category: string | null;
   price: number;
   cost: number;
   stock: number;
@@ -23,91 +24,70 @@ export type Product = {
   created_at: number;
   updated_at: number;
 };
-export type ProductInput = Pick<Product, 'name' | 'barcode' | 'sku' | 'price' | 'cost' | 'stock' | 'min_stock'>;
+export type ProductInput = Pick<
+  Product,
+  'name' | 'barcode' | 'sku' | 'category' | 'price' | 'cost' | 'stock' | 'min_stock'
+>;
 export type ProductImage = {
   id: string;
   product_id: string;
   path: string;
-  embedding_json: string | null;
   created_at: number;
 };
-export type MovementType = 'IN' | 'OUT' | 'SALE' | 'ADJUSTMENT' | 'VOID';
-export type Movement = {
-  id: string;
-  product_id: string;
-  product_name: string | null;
-  type: MovementType;
-  quantity: number;
-  note: string | null;
-  sale_id: string | null;
-  created_at: number;
-};
-export type SaleItem = {
-  id: string;
-  sale_id: string;
-  product_id: string;
-  product_name: string;
-  quantity: number;
-  unit_price: number;
-};
-export type Sale = { id: string; total: number; created_at: number; voided_at: number | null; items: SaleItem[] };
-export type Range = { start: number; end: number };
 
-export class StockError extends Error {
-  productName: string;
-  constructor(productName: string) {
-    super(`Insufficient stock: ${productName}`);
-    this.productName = productName;
-  }
-}
 export class DuplicateBarcodeError extends Error {}
 
 export const isOut = (p: Product) => p.stock <= 0;
 export const isLow = (p: Product) => p.stock > 0 && p.stock <= p.min_stock;
-/** Adjustments store a signed quantity; the rest are always positive. */
-export const signedQuantity = (m: Movement) =>
-  m.type === 'ADJUSTMENT' ? m.quantity : m.type === 'IN' || m.type === 'VOID' ? m.quantity : -m.quantity;
+
+export type StockFilter = 'all' | 'in' | 'low' | 'out';
+export const matchesStock = (p: Product, filter: StockFilter) =>
+  filter === 'all' ||
+  (filter === 'out' ? isOut(p) : filter === 'low' ? isLow(p) : !isOut(p) && !isLow(p));
+
+// Case and accent insensitive: "cafe" finds "Café".
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Every word of the query must appear in the name, barcode, SKU or category. */
+export function matchesQuery(p: Product, query: string) {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  const fields = [p.name, p.barcode, p.sku, p.category].filter(Boolean).map((v) => fold(v!));
+  return words.every((w) => fields.some((f) => f.includes(w)));
+}
+
+/** Distinct categories, alphabetical. */
+export const categoriesOf = (products: Product[]) =>
+  [...new Set(products.map((p) => p.category).filter((c): c is string => !!c))].sort((a, b) =>
+    a.localeCompare(b, undefined, { sensitivity: 'base' }),
+  );
 
 const COLUMNS = {
-  products: ['id', 'name', 'barcode', 'sku', 'price', 'cost', 'stock', 'min_stock', 'image_path', 'created_at', 'updated_at'],
-  product_images: ['id', 'product_id', 'path', 'embedding_json', 'created_at'],
-  stock_movements: ['id', 'product_id', 'product_name', 'type', 'quantity', 'note', 'sale_id', 'created_at'],
-  sales: ['id', 'total', 'created_at', 'voided_at'],
-  sale_items: ['id', 'sale_id', 'product_id', 'product_name', 'quantity', 'unit_price'],
+  products: ['id', 'name', 'barcode', 'sku', 'category', 'price', 'cost', 'stock', 'min_stock', 'image_path', 'created_at', 'updated_at'],
+  product_images: ['id', 'product_id', 'path', 'created_at'],
 } as const;
 type Table = keyof typeof COLUMNS;
 
 export async function migrate(db: Sql) {
   await db.exec(`
     CREATE TABLE IF NOT EXISTS products (
-      id TEXT PRIMARY KEY, name TEXT NOT NULL, barcode TEXT, sku TEXT,
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, barcode TEXT, sku TEXT, category TEXT,
       price REAL NOT NULL DEFAULT 0, cost REAL NOT NULL DEFAULT 0,
       stock INTEGER NOT NULL DEFAULT 0, min_stock INTEGER NOT NULL DEFAULT 0,
       image_path TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS product_images (
-      id TEXT PRIMARY KEY, product_id TEXT NOT NULL, path TEXT NOT NULL,
-      embedding_json TEXT, created_at INTEGER NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS stock_movements (
-      id TEXT PRIMARY KEY, product_id TEXT NOT NULL, product_name TEXT, type TEXT NOT NULL,
-      quantity INTEGER NOT NULL, note TEXT, sale_id TEXT, created_at INTEGER NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS sales (
-      id TEXT PRIMARY KEY, total REAL NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, voided_at INTEGER
-    );
-    CREATE TABLE IF NOT EXISTS sale_items (
-      id TEXT PRIMARY KEY, sale_id TEXT NOT NULL, product_id TEXT NOT NULL,
-      product_name TEXT NOT NULL, quantity INTEGER NOT NULL, unit_price REAL NOT NULL
+      id TEXT PRIMARY KEY, product_id TEXT NOT NULL, path TEXT NOT NULL, created_at INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS idx_products_barcode ON products(barcode);
     CREATE INDEX IF NOT EXISTS idx_images_product ON product_images(product_id);
-    CREATE INDEX IF NOT EXISTS idx_movements_date ON stock_movements(created_at);
-    CREATE INDEX IF NOT EXISTS idx_movements_product ON stock_movements(product_id);
-    CREATE INDEX IF NOT EXISTS idx_sales_date ON sales(created_at);
-    CREATE INDEX IF NOT EXISTS idx_items_sale ON sale_items(sale_id);
   `);
+  // Databases from before categories existed.
+  const columns = await db.all<{ name: string }>('PRAGMA table_info(products)');
+  if (!columns.some((c) => c.name === 'category')) await db.exec('ALTER TABLE products ADD COLUMN category TEXT');
+  await db.exec('CREATE INDEX IF NOT EXISTS idx_products_category ON products(category)');
+  // Older databases may still hold the sales and movements tables and product_images.embedding_json:
+  // they are left alone (nothing reads them) so no data is destroyed.
 }
 
 const insert = (t: Sql, table: Table, row: Record<string, unknown>) => {
@@ -119,7 +99,7 @@ const insert = (t: Sql, table: Table, row: Record<string, unknown>) => {
   );
 };
 
-// ---- Productos ----
+// ---- Products ----
 
 export const listProducts = (db: Sql) => db.all<Product>('SELECT * FROM products ORDER BY name COLLATE NOCASE');
 export const getProduct = (db: Sql, id: string) => db.get<Product>('SELECT * FROM products WHERE id = ?', id);
@@ -128,38 +108,16 @@ export const getByBarcode = (db: Sql, barcode: string) =>
 export const listImages = (db: Sql, productId: string) =>
   db.all<ProductImage>('SELECT * FROM product_images WHERE product_id = ? ORDER BY created_at, rowid', productId);
 export const listAllImages = (db: Sql) => db.all<ProductImage>('SELECT * FROM product_images');
-export const setEmbedding = (db: Sql, imageId: string, json: string) =>
-  db.run('UPDATE product_images SET embedding_json = ? WHERE id = ?', json, imageId);
-
-const movement = (
-  t: Sql,
-  newId: NewId,
-  p: { id: string; name: string },
-  type: MovementType,
-  quantity: number,
-  note: string | null = null,
-  saleId: string | null = null,
-) =>
-  insert(t, 'stock_movements', {
-    id: newId(),
-    product_id: p.id,
-    product_name: p.name,
-    type,
-    quantity,
-    note,
-    sale_id: saleId,
-    created_at: Date.now(),
-  });
 
 /**
- * Creates (without `id`) or edits a product. Any stock change leaves a movement.
- * `photos` are the final photos, the first is the main one. Returns the leftover ones.
+ * Creates (without `id`) or edits a product.
+ * `photos` are the final photos (file names), the first is the main one. Returns the leftover ones.
  */
 export async function saveProduct(
   db: Db,
   newId: NewId,
   input: ProductInput,
-  photos: { path: string; embedding_json: string | null }[],
+  photos: string[],
   id?: string,
 ): Promise<{ id: string; removed: string[] }> {
   return db.tx(async (t) => {
@@ -174,7 +132,7 @@ export async function saveProduct(
     const row = {
       ...input,
       id: productId,
-      image_path: photos[0]?.path ?? null,
+      image_path: photos[0] ?? null,
       created_at: old?.created_at ?? now,
       updated_at: now,
     };
@@ -188,141 +146,37 @@ export async function saveProduct(
     } else {
       await insert(t, 'products', row);
     }
-    const delta = input.stock - (old?.stock ?? 0);
-    if (delta !== 0) await movement(t, newId, row, old ? 'ADJUSTMENT' : 'IN', delta);
 
     const images = await listImages(t, productId);
     await t.run('DELETE FROM product_images WHERE product_id = ?', productId);
-    for (const [i, photo] of photos.entries()) {
-      const prev = images.find((x) => x.path === photo.path);
+    for (const [i, path] of photos.entries()) {
+      const prev = images.find((x) => x.path === path);
       await insert(t, 'product_images', {
         id: prev?.id ?? newId(),
         product_id: productId,
-        path: photo.path,
-        embedding_json: photo.embedding_json ?? prev?.embedding_json ?? null,
+        path,
         created_at: now + i,
       });
     }
-    const keep = new Set(photos.map((p) => p.path));
+    const keep = new Set(photos);
     const before = new Set([...images.map((x) => x.path), ...(old?.image_path ? [old.image_path] : [])]);
     return { id: productId, removed: [...before].filter((p) => !keep.has(p)) };
   });
 }
 
-/** Deletes the product; the history keeps its name. Returns the photos to delete. */
+/** Deletes the product. Returns the photos to delete. */
 export async function deleteProduct(db: Db, id: string): Promise<string[]> {
   return db.tx(async (t) => {
     const p = await getProduct(t, id);
     if (!p) return [];
     const images = await listImages(t, id);
-    await t.run('UPDATE stock_movements SET product_name = ? WHERE product_id = ?', p.name, id);
     await t.run('DELETE FROM product_images WHERE product_id = ?', id);
     await t.run('DELETE FROM products WHERE id = ?', id);
     return [...new Set([...images.map((x) => x.path), ...(p.image_path ? [p.image_path] : [])])];
   });
 }
 
-// ---- Stock y ventas ----
-
-/** Entrada (IN), salida (OUT) o ajuste (ADJUSTMENT). `delta` lleva signo. */
-export async function moveStock(
-  db: Db,
-  newId: NewId,
-  productId: string,
-  type: 'IN' | 'OUT' | 'ADJUSTMENT',
-  delta: number,
-  note: string | null = null,
-) {
-  await db.tx(async (t) => {
-    const p = await getProduct(t, productId);
-    if (!p) throw new Error('The product no longer exists');
-    if (p.stock + delta < 0) throw new StockError(p.name);
-    await t.run('UPDATE products SET stock = ?, updated_at = ? WHERE id = ?', p.stock + delta, Date.now(), p.id);
-    await movement(t, newId, p, type, type === 'ADJUSTMENT' ? delta : Math.abs(delta), note);
-  });
-}
-
-/** Sale, stock and movements in a single transaction, with the current stock. */
-export async function completeSale(db: Db, newId: NewId, lines: { productId: string; quantity: number }[]) {
-  if (!lines.length) throw new Error('Empty sale');
-  return db.tx(async (t) => {
-    const saleId = newId();
-    const now = Date.now();
-    let total = 0;
-    const items: SaleItem[] = [];
-    for (const line of lines) {
-      const p = await getProduct(t, line.productId);
-      if (!p) throw new Error('The product no longer exists');
-      if (line.quantity <= 0 || line.quantity > p.stock) throw new StockError(p.name);
-      total += p.price * line.quantity;
-      items.push({
-        id: newId(),
-        sale_id: saleId,
-        product_id: p.id,
-        product_name: p.name,
-        quantity: line.quantity,
-        unit_price: p.price,
-      });
-      await t.run('UPDATE products SET stock = ?, updated_at = ? WHERE id = ?', p.stock - line.quantity, now, p.id);
-      await movement(t, newId, p, 'SALE', line.quantity, null, saleId);
-    }
-    await insert(t, 'sales', { id: saleId, total: Math.round(total * 100) / 100, created_at: now });
-    for (const item of items) await insert(t, 'sale_items', item);
-    return saleId;
-  });
-}
-
-/** Voids a sale and returns the stock of the products that still exist. */
-export async function voidSale(db: Db, newId: NewId, saleId: string) {
-  await db.tx(async (t) => {
-    const sale = await t.get<{ voided_at: number | null }>('SELECT voided_at FROM sales WHERE id = ?', saleId);
-    if (!sale || sale.voided_at) return;
-    const items = await t.all<SaleItem>('SELECT * FROM sale_items WHERE sale_id = ?', saleId);
-    for (const item of items) {
-      const p = await getProduct(t, item.product_id);
-      if (!p) continue;
-      await t.run('UPDATE products SET stock = ?, updated_at = ? WHERE id = ?', p.stock + item.quantity, Date.now(), p.id);
-      await movement(t, newId, p, 'VOID', item.quantity, null, saleId);
-    }
-    await t.run('UPDATE sales SET voided_at = ? WHERE id = ?', Date.now(), saleId);
-  });
-}
-
-const EVER: Range = { start: 0, end: Number.MAX_SAFE_INTEGER };
-
-export async function listSales(db: Sql, range: Range = EVER): Promise<Sale[]> {
-  const sales = await db.all<Omit<Sale, 'items'>>(
-    'SELECT * FROM sales WHERE created_at BETWEEN ? AND ? ORDER BY created_at DESC',
-    range.start,
-    range.end,
-  );
-  const items = await db.all<SaleItem>(
-    `SELECT i.* FROM sale_items i JOIN sales s ON s.id = i.sale_id WHERE s.created_at BETWEEN ? AND ?`,
-    range.start,
-    range.end,
-  );
-  const bySale = new Map<string, SaleItem[]>();
-  for (const i of items) bySale.set(i.sale_id, [...(bySale.get(i.sale_id) ?? []), i]);
-  return sales.map((s) => ({ ...s, items: bySale.get(s.id) ?? [] }));
-}
-
-export function listMovements(db: Sql, opts: { productId?: string; range?: Range; limit?: number } = {}) {
-  const range = opts.range ?? EVER;
-  return db.all<Movement>(
-    `SELECT m.id, m.product_id, COALESCE(p.name, m.product_name) AS product_name, m.type, m.quantity,
-            m.note, m.sale_id, m.created_at
-       FROM stock_movements m LEFT JOIN products p ON p.id = m.product_id
-      WHERE m.created_at BETWEEN ? AND ? AND (? IS NULL OR m.product_id = ?)
-      ORDER BY m.created_at DESC, m.rowid DESC LIMIT ?`,
-    range.start,
-    range.end,
-    opts.productId ?? null,
-    opts.productId ?? null,
-    opts.limit ?? -1,
-  );
-}
-
-// ---- Respaldo ----
+// ---- Backup ----
 
 export type ImportMode = 'replace' | 'merge';
 type Row = Record<string, unknown>;
@@ -344,8 +198,8 @@ const fileName = (path: unknown) => (typeof path === 'string' ? (path.split(/[\\
 const norm = (v: unknown) => String(v ?? '').trim().toLowerCase();
 
 /**
- * Imports backups from this app and from the previous (Flutter) version.
- * `hasPhoto` says whether a photo file is available; if not, the reference is dropped.
+ * Imports backups from this app and from the previous versions. Sales and movements in old
+ * backups are ignored. `hasPhoto` says whether a photo file is available; if not, the reference is dropped.
  */
 export async function importData(
   db: Db,
@@ -382,22 +236,13 @@ export async function importData(
       byName.set(norm(row.name), id);
     }
 
-    const known = async (table: Table) => new Set((await t.all<{ id: string }>(`SELECT id FROM ${table}`)).map((r) => r.id));
-    const add = async (table: Table, rows: Row[] = [], fix: (row: Row) => Row | null) => {
-      const have = await known(table);
-      for (const row of rows) {
-        if (have.has(String(row.id))) continue;
-        const fixed = fix(row);
-        if (!fixed) continue;
-        await insert(t, table, fixed);
-        have.add(String(row.id));
-      }
-    };
-
-    await add('product_images', data.product_images, (r) => {
-      const path = photo(r.path);
-      return path ? { ...r, path, product_id: mapped(r.product_id) } : null;
-    });
+    const have = new Set((await t.all<{ id: string }>('SELECT id FROM product_images')).map((r) => r.id));
+    for (const row of data.product_images ?? []) {
+      const path = photo(row.path);
+      if (!path || have.has(String(row.id))) continue;
+      await insert(t, 'product_images', { ...row, path, product_id: mapped(row.product_id) });
+      have.add(String(row.id));
+    }
     // The old backup could have the main photo only in products.image_path.
     for (const p of await listProducts(t)) {
       if (!p.image_path) continue;
@@ -405,12 +250,5 @@ export async function importData(
       if (!has)
         await insert(t, 'product_images', { id: newId(), product_id: p.id, path: p.image_path, created_at: p.created_at });
     }
-
-    const oldSales = await known('sales');
-    await add('sales', data.sales, (r) => r);
-    await add('sale_items', data.sale_items, (r) =>
-      oldSales.has(String(r.sale_id)) ? null : { ...r, product_id: mapped(r.product_id) },
-    );
-    await add('stock_movements', data.stock_movements, (r) => ({ ...r, product_id: mapped(r.product_id) }));
   });
 }

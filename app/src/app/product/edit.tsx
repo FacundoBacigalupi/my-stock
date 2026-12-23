@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Alert, ScrollView, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
-import { Button, Field, IconButton, Page, Thumb, Txt, s } from '../../components/ui';
-import { changed, getDb } from '../../lib/db';
-import { embeddingJson } from '../../lib/embedder';
+import { Button, Chips, Field, IconButton, Page, Thumb, Txt, s } from '../../components/ui';
+import { changed, getDb, useQuery } from '../../lib/db';
 import { toNumber } from '../../lib/format';
 import { useT } from '../../lib/i18n';
 import { pickPhoto, removePhotos, savePhoto } from '../../lib/photos';
@@ -16,14 +15,13 @@ const MAX_PHOTOS = 5;
 export default function ProductEdit() {
   const t = useT();
   const { id, barcode } = useLocalSearchParams<{ id?: string; barcode?: string }>();
-  const [form, setForm] = useState({ name: '', barcode: barcode ?? '', sku: '', price: '', cost: '', stock: '0', min: '0' });
+  const [form, setForm] = useState({ name: '', barcode: barcode ?? '', sku: '', category: '', price: '', cost: '', stock: '0', min: '0' });
   const [photos, setPhotos] = useState<string[]>([]);
   const [ready, setReady] = useState(!id);
   const [busy, setBusy] = useState(false);
   // New photos not yet saved in the database: deleted on leaving.
   const unsaved = useRef(new Set<string>());
-  // Stock when the form was opened, so sales made meanwhile are not overwritten.
-  const openedStock = useRef(0);
+  const categories = repo.categoriesOf(useQuery(repo.listProducts) ?? []);
   useEffect(() => () => removePhotos([...unsaved.current]), []);
 
   useEffect(() => {
@@ -32,8 +30,7 @@ export default function ProductEdit() {
       const db = await getDb();
       const p = await repo.getProduct(db, id);
       if (!p) return router.back();
-      openedStock.current = p.stock;
-      setForm({ name: p.name, barcode: p.barcode ?? '', sku: p.sku ?? '', price: String(p.price), cost: String(p.cost), stock: String(p.stock), min: String(p.min_stock) });
+      setForm({ name: p.name, barcode: p.barcode ?? '', sku: p.sku ?? '', category: p.category ?? '', price: String(p.price), cost: String(p.cost), stock: String(p.stock), min: String(p.min_stock) });
       setPhotos((await repo.listImages(db, id)).map((i) => i.path));
       setReady(true);
     })().catch((e) => Alert.alert(t('error'), String(e)));
@@ -56,7 +53,7 @@ export default function ProductEdit() {
   async function save() {
     const price = toNumber(form.price);
     const cost = toNumber(form.cost || '0');
-    let stock = toNumber(form.stock);
+    const stock = toNumber(form.stock);
     const min = toNumber(form.min || '0');
     if (!form.name.trim()) return Alert.alert(`${t('productName')}: ${t('fieldRequired')}`);
     if (!form.price.trim() || !(price >= 0) || !(cost >= 0)) return Alert.alert(t('invalidPrice'));
@@ -64,16 +61,13 @@ export default function ProductEdit() {
 
     setBusy(true);
     try {
-      const withVectors = [];
-      for (const path of photos)
-        withVectors.push({ path, embedding_json: unsaved.current.has(path) ? await embeddingJson(path) : null });
-      const db = await getDb();
-      // If the stock was not edited in the form, keep the current one.
-      if (id && stock === openedStock.current) stock = (await repo.getProduct(db, id))?.stock ?? stock;
       const { removed } = await repo.saveProduct(
-        db, randomUUID,
-        { name: form.name.trim(), barcode: form.barcode.trim() || null, sku: form.sku.trim() || null, price, cost, stock, min_stock: min },
-        withVectors, id,
+        await getDb(), randomUUID,
+        {
+          name: form.name.trim(), barcode: form.barcode.trim() || null, sku: form.sku.trim() || null,
+          category: form.category.trim() || null, price, cost, stock, min_stock: min,
+        },
+        photos, id,
       );
       for (const path of photos) unsaved.current.delete(path);
       removePhotos(removed);
@@ -109,6 +103,10 @@ export default function ProductEdit() {
       <Field label={`${t('barcode')} ${t('optional')}`} value={form.barcode} onChangeText={set('barcode')} autoCapitalize="none"
         right={<IconButton icon="barcode-outline" label={t('scanBarcode')} onPress={() => openScanner(set('barcode'))} />} />
       <Field label={`${t('sku')} ${t('optional')}`} value={form.sku} onChangeText={set('sku')} autoCapitalize="characters" />
+      <Field label={`${t('category')} ${t('optional')}`} value={form.category} onChangeText={set('category')} autoCapitalize="sentences" />
+      {categories.length ? (
+        <Chips<string> scroll value={form.category.trim()} onChange={set('category')} options={categories.map((c) => [c, c] as const)} />
+      ) : null}
       <Field label={t('price')} value={form.price} onChangeText={set('price')} keyboardType="decimal-pad" />
       <Field label={`${t('cost')} ${t('optional')}`} value={form.cost} onChangeText={set('cost')} keyboardType="decimal-pad" />
       <Field label={t('currentStock')} value={form.stock} onChangeText={set('stock')} keyboardType="number-pad" selectTextOnFocus />

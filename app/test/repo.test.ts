@@ -37,6 +37,7 @@ const input = (over: Partial<repo.ProductInput> = {}): repo.ProductInput => ({
   name: 'Yerba',
   barcode: '779',
   sku: null,
+  category: 'Almacén',
   price: 10,
   cost: 6,
   stock: 5,
@@ -45,17 +46,14 @@ const input = (over: Partial<repo.ProductInput> = {}): repo.ProductInput => ({
 });
 const add = async (db: repo.Db, over: Partial<repo.ProductInput> = {}) =>
   (await repo.saveProduct(db, randomUUID, input(over), [])).id;
-const stock = async (db: repo.Db, id: string) => (await repo.getProduct(db, id))!.stock;
 
-test('creating and editing stock leaves movements', async () => {
+test('creates and edits a product, keeping the category', async () => {
   const db = await openDb();
   const id = await add(db);
-  await repo.saveProduct(db, randomUUID, input({ stock: 3 }), [], id);
-  const movements = await repo.listMovements(db, { productId: id });
-  assert.deepEqual(
-    movements.map((m) => [m.type, repo.signedQuantity(m)]),
-    [['ADJUSTMENT', -2], ['IN', 5]],
-  );
+  await repo.saveProduct(db, randomUUID, input({ category: 'Bebidas', stock: 3 }), [], id);
+  const p = (await repo.getProduct(db, id))!;
+  assert.equal(p.category, 'Bebidas');
+  assert.equal(p.stock, 3);
 });
 
 test('rejects duplicate barcodes', async () => {
@@ -64,51 +62,79 @@ test('rejects duplicate barcodes', async () => {
   await assert.rejects(add(db, { name: 'Otro' }), repo.DuplicateBarcodeError);
 });
 
-test('cannot sell more than in stock and leaves nothing half done', async () => {
-  const db = await openDb();
-  const a = await add(db);
-  const b = await add(db, { name: 'Café', barcode: null, stock: 1 });
-  await assert.rejects(
-    repo.completeSale(db, randomUUID, [{ productId: a, quantity: 2 }, { productId: b, quantity: 2 }]),
-    repo.StockError,
-  );
-  assert.equal(await stock(db, a), 5);
-  assert.equal((await repo.listSales(db)).length, 0);
-  assert.equal((await repo.listMovements(db)).length, 2);
-});
-
-test('voiding a sale returns the stock only once', async () => {
+test('finds by barcode', async () => {
   const db = await openDb();
   const id = await add(db);
-  const sale = await repo.completeSale(db, randomUUID, [{ productId: id, quantity: 4 }]);
-  assert.equal(await stock(db, id), 1);
-  await repo.voidSale(db, randomUUID, sale);
-  await repo.voidSale(db, randomUUID, sale);
-  assert.equal(await stock(db, id), 5);
-  const [s] = await repo.listSales(db);
-  assert.equal(s.total, 40);
-  assert.ok(s.voided_at);
+  assert.equal((await repo.getByBarcode(db, '779'))!.id, id);
+  assert.equal(await repo.getByBarcode(db, '000'), null);
 });
 
-test('a stock out cannot go negative', async () => {
+test('search ignores case and accents and needs every word', async () => {
   const db = await openDb();
-  const id = await add(db);
-  await assert.rejects(repo.moveStock(db, randomUUID, id, 'OUT', -6), repo.StockError);
-  await repo.moveStock(db, randomUUID, id, 'OUT', -5);
-  assert.equal(await stock(db, id), 0);
+  await add(db, { name: 'Café molido', barcode: '111', sku: 'CAF-1', category: 'Almacén' });
+  await add(db, { name: 'Té verde', barcode: '222', category: 'Infusiones' });
+  const find = async (q: string) => (await repo.listProducts(db)).filter((p) => repo.matchesQuery(p, q)).map((p) => p.name);
+  assert.deepEqual(await find('cafe'), ['Café molido']);
+  assert.deepEqual(await find('MOLIDO cafe'), ['Café molido']);
+  assert.deepEqual(await find('caf-1'), ['Café molido']);
+  assert.deepEqual(await find('222'), ['Té verde']);
+  assert.deepEqual(await find('infusiones'), ['Té verde']);
+  assert.deepEqual(await find('cafe verde'), []);
+  assert.equal((await find('')).length, 2);
 });
 
-test('deleting a product keeps its name in the history', async () => {
+test('lists distinct categories and filters stock state', async () => {
   const db = await openDb();
-  const id = await add(db);
-  await repo.deleteProduct(db, id);
-  assert.equal((await repo.listMovements(db))[0].product_name, 'Yerba');
+  await add(db, { name: 'A', barcode: null, category: 'Bebidas' });
+  await add(db, { name: 'B', barcode: null, category: 'almacén', stock: 1 });
+  await add(db, { name: 'C', barcode: null, category: 'Bebidas', stock: 0 });
+  await add(db, { name: 'D', barcode: null, category: null });
+  const all = await repo.listProducts(db);
+  assert.deepEqual(repo.categoriesOf(all), ['almacén', 'Bebidas']);
+  const names = (f: repo.StockFilter) => all.filter((p) => repo.matchesStock(p, f)).map((p) => p.name);
+  assert.deepEqual(names('in'), ['A', 'D']);
+  assert.deepEqual(names('low'), ['B']);
+  assert.deepEqual(names('out'), ['C']);
+  assert.equal(names('all').length, 4);
+});
+
+test('deleting a product returns its photos', async () => {
+  const db = await openDb();
+  const id = (await repo.saveProduct(db, randomUUID, input(), ['a.jpg', 'b.jpg'])).id;
+  assert.deepEqual((await repo.deleteProduct(db, id)).sort(), ['a.jpg', 'b.jpg']);
+  assert.equal(await repo.getProduct(db, id), null);
+  assert.equal((await repo.listAllImages(db)).length, 0);
+});
+
+test('editing returns the photos that are no longer used', async () => {
+  const db = await openDb();
+  const { id } = await repo.saveProduct(db, randomUUID, input(), ['a.jpg', 'b.jpg']);
+  const { removed } = await repo.saveProduct(db, randomUUID, input(), ['b.jpg'], id);
+  assert.deepEqual(removed, ['a.jpg']);
+  assert.equal((await repo.getProduct(db, id))!.image_path, 'b.jpg');
+});
+
+test('migrates a database from before categories', async () => {
+  const raw = new DatabaseSync(':memory:');
+  raw.exec(`CREATE TABLE products (id TEXT PRIMARY KEY, name TEXT NOT NULL, barcode TEXT, sku TEXT,
+    price REAL NOT NULL DEFAULT 0, cost REAL NOT NULL DEFAULT 0, stock INTEGER NOT NULL DEFAULT 0,
+    min_stock INTEGER NOT NULL DEFAULT 0, image_path TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE TABLE stock_movements (id TEXT PRIMARY KEY);
+    INSERT INTO products (id, name, created_at, updated_at) VALUES ('p', 'Viejo', 1, 1);`);
+  const sql: repo.Sql = {
+    all: async <T>(q: string, ...p: repo.Value[]) => raw.prepare(q).all(...p).map((r) => ({ ...r })) as T[],
+    get: async () => null,
+    run: async () => {},
+    exec: async (q) => raw.exec(q),
+  };
+  await repo.migrate(sql);
+  await repo.migrate(sql); // idempotent
+  assert.equal((raw.prepare('SELECT category FROM products').get() as { category: null }).category, null);
 });
 
 test('backup round trip, and merging does not duplicate', async () => {
   const db = await openDb();
-  const id = (await repo.saveProduct(db, randomUUID, input(), [{ path: 'a.jpg', embedding_json: null }])).id;
-  await repo.completeSale(db, randomUUID, [{ productId: id, quantity: 1 }]);
+  await repo.saveProduct(db, randomUUID, input(), ['a.jpg']);
   const data = repo.parseBackup(JSON.stringify(await repo.exportData(db)));
 
   const copy = await openDb();
@@ -117,17 +143,21 @@ test('backup round trip, and merging does not duplicate', async () => {
   assert.deepEqual(await repo.exportData(copy), await repo.exportData(db));
 });
 
-test('imports a backup from the previous (Flutter) app', async () => {
+test('imports a backup from the previous app, ignoring sales and movements', async () => {
   const db = await openDb();
   const old = {
-    products: [{ id: 'p', ...input(), image_path: '/data/user/0/x/cache/f.jpg', created_at: 1, updated_at: 1 }],
-    product_images: [],
-    stock_movements: [{ id: 'm', product_id: 'p', type: 'IN', quantity: 5, note: null, sale_id: null, created_at: 1 }],
+    products: [{ id: 'p', ...input({ category: undefined as never }), image_path: '/data/user/0/x/cache/f.jpg', created_at: 1, updated_at: 1 }],
+    product_images: [{ id: 'i1', product_id: 'p', path: 'f.jpg', embedding_json: '[1,2]', created_at: 1 }],
+    stock_movements: [{ id: 'm', product_id: 'p', type: 'IN', quantity: 5, created_at: 1 }],
     sales: [{ id: 's', total: 10, created_at: 1 }],
     sale_items: [{ id: 'i', sale_id: 's', product_id: 'p', product_name: 'Yerba', quantity: 1, unit_price: 10 }],
   };
   await repo.importData(db, randomUUID, old, 'replace', () => false);
-  assert.equal((await repo.getProduct(db, 'p'))!.image_path, null);
-  assert.equal((await repo.listSales(db))[0].items.length, 1);
-  assert.equal((await repo.listMovements(db))[0].product_name, 'Yerba');
+  const p = (await repo.getProduct(db, 'p'))!;
+  assert.equal(p.image_path, null);
+  assert.equal(p.category, null);
+  assert.equal((await repo.listAllImages(db)).length, 0);
+  await repo.importData(db, randomUUID, old, 'replace', (n) => n === 'f.jpg');
+  assert.equal((await repo.getProduct(db, 'p'))!.image_path, 'f.jpg');
+  assert.equal((await repo.listAllImages(db)).length, 1);
 });

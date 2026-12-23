@@ -1,6 +1,6 @@
 # My Stock (Expo)
 
-React Native version of My Stock. The Flutter app at the root is kept as reference.
+Product catalog: browse and search products by name, barcode, SKU or category, and filter by category and stock state. No sales or stock movements. The Flutter app at the root is kept as reference.
 
 ## Commands
 
@@ -12,22 +12,22 @@ npx eas-cli build -p android --profile preview       # installable APK
 npx eas-cli build -p android --profile development   # development client, then `npm start`
 ```
 
-It does not work in Expo Go (it uses native TFLite).
+It needs a development build (not Expo Go): `expo-dev-client` is installed.
 
 ## Structure
 
 - `src/app/` screens (Expo Router)
-- `src/components/` shared UI and sales chart
+- `src/components/` shared UI
 - `src/lib/repo.ts` all the SQL; no Expo dependencies so it can be tested
 - `src/i18n/` 10 languages
 
 ## Rules
 
-- Every stock change leaves a movement.
+- Stock is a plain number on the product; there is no movement history.
 - New text goes into all 10 files in `src/i18n/`.
 - Schema changes: update `migrate` (with `ALTER TABLE` for existing databases) and `COLUMNS` in `repo.ts`.
 
 ## Bringing data from the Flutter app
 
 In the old app: Settings → Export backup. In the new one: Settings → Import backup.
-The old backup does not include photos.
+Sales and movements in old backups are ignored. The old backup does not include photos.

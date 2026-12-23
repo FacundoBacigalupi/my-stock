@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
-    "@react-native-community/datetimepicker": "9.2.1",
     "expo": "~58.1.4",
     "expo-asset": "~58.0.21",
     "expo-build-properties": "~58.0.12",
@@ -26,31 +25,18 @@
     "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
     "expo-localization": "~58.0.5",
-    "expo-print": "~58.0.9",
     "expo-router": "~58.1.1",
     "expo-sharing": "~58.0.24",
     "expo-sqlite": "~58.0.19",
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
-    "jpeg-js": "^0.4.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
-    "react-native-fast-tflite": "^3.0.1",
-    "react-native-nitro-modules": "^0.37.2",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0"
   },
   "allowScripts": {},
-  "expo": {
-    "doctor": {
-      "reactNativeDirectoryCheck": {
-        "exclude": [
-          "react-native-fast-tflite"
-        ]
-      }
-    }
-  },
   "devDependencies": {
     "@types/node": "^24.19.5",
     "@types/react": "~19.3.0",

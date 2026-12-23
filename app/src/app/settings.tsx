@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import Constants from 'expo-constants';
-import { Button, Chips, Page, Txt } from '../../components/ui';
-import { exportBackup, pickBackup, restoreBackup } from '../../lib/backup';
-import { useT } from '../../lib/i18n';
-import type { Backup, ImportMode } from '../../lib/repo';
-import { LANGUAGES, settings, updateSettings, type Language, type ThemeMode } from '../../lib/settings';
+import { Button, Chips, Page, Txt } from '../components/ui';
+import { exportBackup, pickBackup, restoreBackup } from '../lib/backup';
+import { useT } from '../lib/i18n';
+import type { Backup, ImportMode } from '../lib/repo';
+import { LANGUAGES, settings, updateSettings, type Language, type ThemeMode } from '../lib/settings';
 
 export default function Settings() {
   const t = useT();

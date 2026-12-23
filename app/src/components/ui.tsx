@@ -6,10 +6,10 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { dateTime, money } from '../lib/format';
-import { movementLabel, useT } from '../lib/i18n';
+import { money } from '../lib/format';
+import { useT } from '../lib/i18n';
 import { photoUri } from '../lib/photos';
-import { isLow, isOut, signedQuantity, type Movement, type Product } from '../lib/repo';
+import { isLow, isOut, type Product } from '../lib/repo';
 import { useTheme, type Theme } from '../lib/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -95,19 +95,22 @@ export function Field({ label, right, ...props }: TextInputProps & { label?: str
   );
 }
 
-export function Chips<V extends string>({ options, value, onChange }: {
-  options: readonly (readonly [V, string])[]; value: V; onChange: (v: V) => void;
+export function Chips<V extends string>({ options, value, onChange, scroll }: {
+  options: readonly (readonly [V, string])[]; value: V; onChange: (v: V) => void; scroll?: boolean;
 }) {
   const t = useTheme();
-  return (
-    <View style={s.chips}>
-      {options.map(([key, label]) => (
-        <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === value }} onPress={() => onChange(key)}
-          style={[s.chip, { backgroundColor: key === value ? t.primary : t.primarySoft }]}>
-          <Text style={{ color: key === value ? t.onPrimary : t.primary, fontWeight: '600' }}>{label}</Text>
-        </Pressable>
-      ))}
-    </View>
+  const chips = options.map(([key, label]) => (
+    <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === value }} onPress={() => onChange(key)}
+      style={[s.chip, { backgroundColor: key === value ? t.primary : t.primarySoft }]}>
+      <Text style={{ color: key === value ? t.onPrimary : t.primary, fontWeight: '600' }}>{label}</Text>
+    </Pressable>
+  ));
+  return scroll ? (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
+      {chips}
+    </ScrollView>
+  ) : (
+    <View style={s.chips}>{chips}</View>
   );
 }
 
@@ -162,28 +165,10 @@ export function ProductRow({ product, onPress }: { product: Product; onPress: ()
       <Thumb name={product.image_path} />
       <View style={{ flex: 1, gap: 2 }}>
         <Txt bold lines={1}>{product.name}</Txt>
+        {product.category ? <Txt muted size={13} lines={1}>{product.category}</Txt> : null}
         <Txt size={13} color={state.color} bold>{product.stock} · {t(state.key)}</Txt>
       </View>
       <Txt bold>{money(product.price)}</Txt>
-    </Card>
-  );
-}
-
-export function MovementRow({ movement, hideName }: { movement: Movement; hideName?: boolean }) {
-  const theme = useTheme();
-  const t = useT();
-  const q = signedQuantity(movement);
-  const color = q >= 0 ? theme.good : theme.danger;
-  return (
-    <Card style={s.row}>
-      <Ionicons name={q >= 0 ? 'arrow-down-circle' : 'arrow-up-circle'} size={28} color={color} />
-      <View style={{ flex: 1 }}>
-        <Txt bold lines={1}>{hideName ? movementLabel(t, movement.type) : (movement.product_name ?? t('unknownProduct'))}</Txt>
-        <Txt muted size={12} lines={2}>
-          {hideName ? '' : `${movementLabel(t, movement.type)} · `}{dateTime(movement.created_at)}{movement.note ? ` · ${movement.note}` : ''}
-        </Txt>
-      </View>
-      <Txt bold size={17} color={color}>{q > 0 ? '+' : ''}{q}</Txt>
     </Card>
   );
 }
