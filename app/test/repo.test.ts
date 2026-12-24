@@ -161,3 +161,30 @@ test('imports a backup from the previous app, ignoring sales and movements', asy
   assert.equal((await repo.getProduct(db, 'p'))!.image_path, 'f.jpg');
   assert.equal((await repo.listAllImages(db)).length, 1);
 });
+
+test('filters by several categories, price range and stock, and sorts', async () => {
+  const db = await openDb();
+  await add(db, { name: 'Agua', barcode: null, category: 'Bebidas', price: 5, stock: 10 });
+  await add(db, { name: 'Vino', barcode: null, category: 'Bebidas', price: 30, stock: 1 });
+  await add(db, { name: 'Arroz', barcode: null, category: 'Almacén', price: 12, stock: 0 });
+  await add(db, { name: 'Sal', barcode: null, category: null, price: 2, stock: 8 });
+  const all = await repo.listProducts(db);
+  const run = (over: Partial<repo.Filters>) => repo.applyFilters(all, { ...repo.NO_FILTERS, ...over }).map((p) => p.name);
+
+  assert.deepEqual(run({}), ['Agua', 'Arroz', 'Sal', 'Vino']);
+  assert.deepEqual(run({ categories: ['Bebidas', 'Almacén'] }), ['Agua', 'Arroz', 'Vino']);
+  assert.deepEqual(run({ min: 5, max: 12 }), ['Agua', 'Arroz']);
+  assert.deepEqual(run({ min: 12 }), ['Arroz', 'Vino']);
+  assert.deepEqual(run({ stock: 'out' }), ['Arroz']);
+  assert.deepEqual(run({ sort: 'priceDesc' }), ['Vino', 'Arroz', 'Agua', 'Sal']);
+  assert.deepEqual(run({ sort: 'priceAsc', categories: ['Bebidas'] }), ['Agua', 'Vino']);
+  assert.deepEqual(run({ sort: 'stockDesc' }), ['Agua', 'Sal', 'Vino', 'Arroz']);
+  assert.deepEqual(run({ query: 'a', categories: ['Bebidas'], max: 10 }), ['Agua']);
+});
+
+test('counts the active filters', () => {
+  const f = repo.NO_FILTERS;
+  assert.equal(repo.activeFilters(f), 0);
+  assert.equal(repo.activeFilters({ ...f, query: 'x' }), 0);
+  assert.equal(repo.activeFilters({ ...f, categories: ['a', 'b'], stock: 'low', min: 1, sort: 'priceAsc' }), 5);
+});

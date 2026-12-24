@@ -109,5 +109,18 @@
   "units": "وحدات",
   "category": "الفئة",
   "allCategories": "كل الفئات",
-  "clear": "مسح"
+  "clear": "مسح",
+  "filters": "تصفية",
+  "sortBy": "ترتيب حسب",
+  "sortName": "الاسم أ–ي",
+  "sortPriceLow": "السعر: من الأقل إلى الأعلى",
+  "sortPriceHigh": "السعر: من الأعلى إلى الأقل",
+  "sortStockHigh": "الأكثر مخزونًا",
+  "sortNewest": "الأحدث",
+  "categories": "الفئات",
+  "priceRange": "نطاق السعر",
+  "minPrice": "الأدنى",
+  "maxPrice": "الأقصى",
+  "clearFilters": "مسح عوامل التصفية",
+  "showResults": "عرض النتائج"
 }

@@ -109,5 +109,18 @@
   "units": "একক",
   "category": "বিভাগ",
   "allCategories": "সব বিভাগ",
-  "clear": "মুছুন"
+  "clear": "মুছুন",
+  "filters": "ফিল্টার",
+  "sortBy": "সাজান",
+  "sortName": "নাম A–Z",
+  "sortPriceLow": "দাম: কম থেকে বেশি",
+  "sortPriceHigh": "দাম: বেশি থেকে কম",
+  "sortStockHigh": "সবচেয়ে বেশি স্টক",
+  "sortNewest": "সর্বশেষ",
+  "categories": "বিভাগসমূহ",
+  "priceRange": "দামের পরিসর",
+  "minPrice": "সর্বনিম্ন",
+  "maxPrice": "সর্বোচ্চ",
+  "clearFilters": "ফিল্টার মুছুন",
+  "showResults": "ফলাফল দেখুন"
 }

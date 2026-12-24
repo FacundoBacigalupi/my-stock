@@ -134,6 +134,26 @@ export function Chips<V extends string>({ options, value, onChange, scroll }: {
   );
 }
 
+/** A compact toggle for the quick-filter row; `badge` shows how many filters it stands for. */
+export function Pill({ label, icon, selected, badge, onPress }: {
+  label: string; icon?: IconName; selected?: boolean; badge?: number; onPress: () => void;
+}) {
+  const t = useTheme();
+  const fg = selected ? t.onPrimary : t.text;
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!selected }} onPress={onPress}
+      style={({ pressed }) => [s.pill, { backgroundColor: selected ? t.primary : t.card, borderColor: selected ? t.primary : t.border, opacity: pressed ? 0.7 : 1 }]}>
+      {icon ? <Ionicons name={icon} size={16} color={fg} /> : null}
+      <Text style={{ color: fg, fontWeight: '600' }}>{label}</Text>
+      {badge ? (
+        <View style={[s.badge, { backgroundColor: t.primary }]}>
+          <Text style={{ color: t.onPrimary, fontSize: 12, fontWeight: '700' }}>{badge}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
 export function Empty({ icon, text, children }: { icon: IconName; text: string; children?: ReactNode }) {
   const t = useTheme();
   return (
@@ -203,6 +223,8 @@ export const s = StyleSheet.create({
   field: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, gap: 8 },
   input: { flex: 1, minHeight: 46, fontSize: 16, paddingVertical: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 38, borderRadius: 19, borderWidth: 1 },
+  badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   chip: { paddingHorizontal: 14, minHeight: 38, borderRadius: 19, justifyContent: 'center' },
   empty: { alignItems: 'center', justifyContent: 'center', gap: 12, padding: 32 },
   backdrop: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: '#0008' },

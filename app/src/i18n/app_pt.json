@@ -109,5 +109,18 @@
   "units": "unidades",
   "category": "Categoria",
   "allCategories": "Todas as categorias",
-  "clear": "Limpar"
+  "clear": "Limpar",
+  "filters": "Filtros",
+  "sortBy": "Ordenar por",
+  "sortName": "Nome A–Z",
+  "sortPriceLow": "Preço: menor para maior",
+  "sortPriceHigh": "Preço: maior para menor",
+  "sortStockHigh": "Mais estoque",
+  "sortNewest": "Mais recentes",
+  "categories": "Categorias",
+  "priceRange": "Faixa de preço",
+  "minPrice": "Mín.",
+  "maxPrice": "Máx.",
+  "clearFilters": "Limpar filtros",
+  "showResults": "Ver resultados"
 }

@@ -61,6 +61,43 @@ export const categoriesOf = (products: Product[]) =>
     a.localeCompare(b, undefined, { sensitivity: 'base' }),
   );
 
+export type Sort = 'name' | 'priceAsc' | 'priceDesc' | 'stockDesc' | 'newest';
+export type Filters = {
+  query: string;
+  categories: string[];
+  stock: StockFilter;
+  min: number | null;
+  max: number | null;
+  sort: Sort;
+};
+export const NO_FILTERS: Filters = { query: '', categories: [], stock: 'all', min: null, max: null, sort: 'name' };
+
+/** How many of the filters (not the search text) are on: the badge on the Filters button. */
+export const activeFilters = (f: Filters) =>
+  f.categories.length + (f.stock !== 'all' ? 1 : 0) + (f.min !== null || f.max !== null ? 1 : 0) + (f.sort !== 'name' ? 1 : 0);
+
+const byName = (a: Product, b: Product) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+const SORTS: Record<Sort, (a: Product, b: Product) => number> = {
+  name: byName,
+  priceAsc: (a, b) => a.price - b.price || byName(a, b),
+  priceDesc: (a, b) => b.price - a.price || byName(a, b),
+  stockDesc: (a, b) => b.stock - a.stock || byName(a, b),
+  newest: (a, b) => b.created_at - a.created_at || byName(a, b),
+};
+
+export function applyFilters(products: Product[], f: Filters): Product[] {
+  return products
+    .filter(
+      (p) =>
+        (!f.categories.length || (p.category !== null && f.categories.includes(p.category))) &&
+        matchesStock(p, f.stock) &&
+        (f.min === null || p.price >= f.min) &&
+        (f.max === null || p.price <= f.max) &&
+        matchesQuery(p, f.query),
+    )
+    .sort(SORTS[f.sort]);
+}
+
 const COLUMNS = {
   products: ['id', 'name', 'barcode', 'sku', 'category', 'price', 'cost', 'stock', 'min_stock', 'image_path', 'created_at', 'updated_at'],
   product_images: ['id', 'product_id', 'path', 'created_at'],

@@ -109,5 +109,18 @@
   "units": "इकाइयाँ",
   "category": "श्रेणी",
   "allCategories": "सभी श्रेणियाँ",
-  "clear": "साफ़ करें"
+  "clear": "साफ़ करें",
+  "filters": "फ़िल्टर",
+  "sortBy": "क्रमबद्ध करें",
+  "sortName": "नाम A–Z",
+  "sortPriceLow": "कीमत: कम से ज़्यादा",
+  "sortPriceHigh": "कीमत: ज़्यादा से कम",
+  "sortStockHigh": "सबसे ज़्यादा स्टॉक",
+  "sortNewest": "सबसे नए",
+  "categories": "श्रेणियाँ",
+  "priceRange": "कीमत सीमा",
+  "minPrice": "न्यूनतम",
+  "maxPrice": "अधिकतम",
+  "clearFilters": "फ़िल्टर साफ़ करें",
+  "showResults": "परिणाम दिखाएँ"
 }

@@ -109,5 +109,18 @@
   "units": "units",
   "category": "Category",
   "allCategories": "All categories",
-  "clear": "Clear"
+  "clear": "Clear",
+  "filters": "Filters",
+  "sortBy": "Sort by",
+  "sortName": "Name A–Z",
+  "sortPriceLow": "Price: low to high",
+  "sortPriceHigh": "Price: high to low",
+  "sortStockHigh": "Most stock",
+  "sortNewest": "Newest",
+  "categories": "Categories",
+  "priceRange": "Price range",
+  "minPrice": "Min",
+  "maxPrice": "Max",
+  "clearFilters": "Clear filters",
+  "showResults": "Show results"
 }

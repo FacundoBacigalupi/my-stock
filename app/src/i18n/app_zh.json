@@ -109,5 +109,18 @@
   "units": "件",
   "category": "类别",
   "allCategories": "所有类别",
-  "clear": "清除"
+  "clear": "清除",
+  "filters": "筛选",
+  "sortBy": "排序方式",
+  "sortName": "名称 A–Z",
+  "sortPriceLow": "价格：从低到高",
+  "sortPriceHigh": "价格：从高到低",
+  "sortStockHigh": "库存最多",
+  "sortNewest": "最新",
+  "categories": "类别",
+  "priceRange": "价格范围",
+  "minPrice": "最低",
+  "maxPrice": "最高",
+  "clearFilters": "清除筛选",
+  "showResults": "显示结果"
 }

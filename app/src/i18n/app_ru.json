@@ -109,5 +109,18 @@
   "units": "шт.",
   "category": "Категория",
   "allCategories": "Все категории",
-  "clear": "Очистить"
+  "clear": "Очистить",
+  "filters": "Фильтры",
+  "sortBy": "Сортировка",
+  "sortName": "Название А–Я",
+  "sortPriceLow": "Цена: по возрастанию",
+  "sortPriceHigh": "Цена: по убыванию",
+  "sortStockHigh": "Больше остатков",
+  "sortNewest": "Новые",
+  "categories": "Категории",
+  "priceRange": "Диапазон цен",
+  "minPrice": "Мин.",
+  "maxPrice": "Макс.",
+  "clearFilters": "Сбросить фильтры",
+  "showResults": "Показать результаты"
 }

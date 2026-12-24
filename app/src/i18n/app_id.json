@@ -109,5 +109,18 @@
   "units": "unit",
   "category": "Kategori",
   "allCategories": "Semua kategori",
-  "clear": "Hapus"
+  "clear": "Hapus",
+  "filters": "Filter",
+  "sortBy": "Urutkan",
+  "sortName": "Nama A–Z",
+  "sortPriceLow": "Harga: rendah ke tinggi",
+  "sortPriceHigh": "Harga: tinggi ke rendah",
+  "sortStockHigh": "Stok terbanyak",
+  "sortNewest": "Terbaru",
+  "categories": "Kategori",
+  "priceRange": "Rentang harga",
+  "minPrice": "Min",
+  "maxPrice": "Maks",
+  "clearFilters": "Hapus filter",
+  "showResults": "Lihat hasil"
 }
