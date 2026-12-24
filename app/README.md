@@ -1,6 +1,6 @@
 # My Stock (Expo)
 
-Product catalog: browse and search products by name, barcode, SKU or category, and filter by category and stock state. No sales or stock movements. The Flutter app at the root is kept as reference.
+Product catalog: browse and search products by name, barcode, SKU or category, and filter by category, stock state and price, with sorting. No sales or stock movements. The Flutter app at the root is kept as reference.
 
 ## Commands
 
@@ -19,6 +19,7 @@ It needs a development build (not Expo Go): `expo-dev-client` is installed.
 - `src/app/` screens (Expo Router)
 - `src/components/` shared UI
 - `src/lib/repo.ts` all the SQL; no Expo dependencies so it can be tested
+- `src/components/FilterSheet.tsx` the filters sheet; the filtering and sorting logic is in `repo.ts`
 - `src/i18n/` 10 languages
 
 ## Rules
